@@ -2,7 +2,7 @@
  * End-to-end: Zenox inside the real OpenCode engine (in-memory database, fake
  * Anthropic API, no network). Run with `bun run test:e2e`.
  */
-import { mkdir } from "node:fs/promises"
+import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { afterEach, describe, expect, test } from "bun:test"
 import { blocked, calledTools, hasText, lastUserText, start, type Harness, type ModelCall, type Reply } from "./harness"
@@ -233,6 +233,41 @@ describe("OpenCode's subagent tool with Zenox agents", () => {
     expect(def.map((c) => c.model)).toEqual(["claude-opus-5-5"])
     expect(over.map((c) => c.model)).toEqual(["claude-haiku-5-5"])
     expect(def[0]!.system).toContain(over[0]!.system.slice(0, 200))
+  }, TIMEOUT)
+
+  test("a code review sent to Oracle gets no review-mode block and Oracle can read the diff file", async () => {
+    h = await start()
+    const patch = join(h.root, "work", "change.patch")
+    await writeFile(patch, "diff --git a/x.ts b/x.ts\n+export const PATCH_CONTENT_MARKER = 1\n")
+    const isOracle = (call: ModelCall) => hasText(call, "ORACLE_REVIEW_CHILD") && call.system.includes("Hey Oracle here")
+    h.script = (call) => {
+      if (isOracle(call)) {
+        if (calledTools(call).length === 0) return { tool: "read", input: { path: patch } }
+        return { text: "ORACLE_VERDICT Ship it" }
+      }
+      if (hasText(call, "REVIEW_E2E") && calledTools(call).length === 0)
+        return {
+          tool: "subagent",
+          input: { agent: "oracle", description: "review", prompt: `Code review of ORACLE_REVIEW_CHILD. Read the diff at ${patch}` },
+        }
+      return { text: "ok" }
+    }
+    const s = await h.session()
+    await h.prompt(s, "please do a code review of REVIEW_E2E")
+    await h.until(() => h!.chats().some((c) => hasText(c, "ORACLE_VERDICT") && !isOracle(c)), "oracle report in parent")
+    await h.wait(s)
+
+    // The top-level session got review mode; the Oracle child did not.
+    const parent = h.chats().find((c) => !isOracle(c) && hasText(c, "REVIEW_E2E"))!
+    expect(user(parent)).toContain("<review-mode>")
+    const oracle = h.chats().filter(isOracle)
+    expect(oracle.length).toBe(2)
+    for (const call of oracle) expect(JSON.stringify(call.messages)).not.toContain("<review-mode>")
+    expect(oracle[0]!.system).toContain("### Getting the Code Under Review")
+
+    // Oracle's read of the named diff file is allowed and returns its content.
+    expect(calledTools(oracle[1]!)).toEqual(["read"])
+    expect(user(oracle[1]!)).toContain("PATCH_CONTENT_MARKER")
   }, TIMEOUT)
 })
 

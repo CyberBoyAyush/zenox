@@ -22,7 +22,7 @@
         },
         "oracle": {
           "$ref": "#/$defs/agentOverride",
-          "description": "Strategic technical advisor (default: openai/gpt-6.1-sol, variant medium)"
+          "description": "Strategic technical advisor (default: openai/gpt-6.2-astra, variant medium)"
         },
         "ui-planner": {
           "$ref": "#/$defs/agentOverride",

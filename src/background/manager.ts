@@ -48,7 +48,7 @@ function isFinished(task: BackgroundTask): boolean {
   return TERMINAL_STATUSES.has(task.status)
 }
 
-/** "explorer" or "explorer on openai/gpt-6.1-sol#high" when the model was overridden. */
+/** "explorer" or "explorer on openai/gpt-6.2-astra#high" when the model was overridden. */
 export function describeRunner(task: Pick<BackgroundTask, "agent" | "model">): string {
   return task.model ? `${task.agent} on ${task.model}` : task.agent
 }

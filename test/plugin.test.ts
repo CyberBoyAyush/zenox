@@ -36,7 +36,7 @@ describe("agents", () => {
     const z = await start()
     expect(z.agents.get("oracle")!.model).toEqual({
       providerID: "openai",
-      id: "gpt-6.1-sol",
+      id: "gpt-6.2-astra",
       variant: "medium",
     })
     await z.cleanup()
@@ -171,13 +171,13 @@ describe("session hooks", () => {
   test("prompt hook appends keyword context once per session and emits a toast", async () => {
     const z = await start()
     const event = { sessionID: "s1", prompt: { text: "ultrawork: fix the bug" } }
-    z.runSessionHook("prompt", event)
+    await z.runSessionHook("prompt", event)
     expect(event.prompt.text).toStartWith("ultrawork: fix the bug\n\n")
     expect(event.prompt.text).toContain("ULTRAWORK MODE ACTIVE")
     expect(z.toasts.at(-1)?.title).toBe("⚡ Ultrawork Mode")
 
     const again = { sessionID: "s1", prompt: { text: "ultrawork again" } }
-    z.runSessionHook("prompt", again)
+    await z.runSessionHook("prompt", again)
     expect(again.prompt.text).toBe("ultrawork again")
     expect(z.toasts.length).toBe(1)
     await z.cleanup()
@@ -186,8 +186,34 @@ describe("session hooks", () => {
   test("keywords inside code are ignored", async () => {
     const z = await start()
     const event = { sessionID: "s2", prompt: { text: "look at `ultrawork` flag" } }
-    z.runSessionHook("prompt", event)
+    await z.runSessionHook("prompt", event)
     expect(event.prompt.text).toBe("look at `ultrawork` flag")
+    await z.cleanup()
+  })
+
+  test("keyword modes are never injected into child sessions (e.g. an Oracle review)", async () => {
+    const z = await start({}, { sessions: { parent: {}, oracleChild: { parentID: "parent", agent: "oracle" } } })
+    const child = {
+      sessionID: "oracleChild",
+      prompt: { text: "Code review of DEV-1. Read the diff at /tmp/change.patch" },
+    }
+    await z.runSessionHook("prompt", child)
+    expect(child.prompt.text).toBe("Code review of DEV-1. Read the diff at /tmp/change.patch")
+    expect(z.toasts).toHaveLength(0)
+
+    // The top-level session still gets review mode.
+    const parent = { sessionID: "parent", prompt: { text: "please do a code review of my changes" } }
+    await z.runSessionHook("prompt", parent)
+    expect(parent.prompt.text).toContain("<review-mode>")
+    expect(z.toasts.at(-1)?.title).toBe("🔎 Review Mode")
+    await z.cleanup()
+  })
+
+  test("an unknown session (lookup fails) is treated as top-level", async () => {
+    const z = await start()
+    const event = { sessionID: "missing", prompt: { text: "self-review this" } }
+    await z.runSessionHook("prompt", event)
+    expect(event.prompt.text).toContain("<review-mode>")
     await z.cleanup()
   })
 
@@ -262,7 +288,7 @@ describe("background tasks end-to-end", () => {
   test("notices are not treated as user keywords", async () => {
     const z = await start()
     const event = { sessionID: "p", prompt: { text: "<system-reminder>\nultrawork deep research\n</system-reminder>" } }
-    z.runSessionHook("prompt", event)
+    await z.runSessionHook("prompt", event)
     expect(event.prompt.text).not.toContain("ULTRAWORK MODE")
     expect(z.toasts).toHaveLength(0)
     await z.cleanup()

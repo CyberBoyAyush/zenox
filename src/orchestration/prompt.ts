@@ -131,7 +131,11 @@ After implementing anything non-trivial, delegate to \`inspector\` with an expli
 After completing a **significant implementation** (3+ files changed, security-sensitive code, architecture changes), invoke Oracle for self-review:
 
 1. Briefly announce: "Running self-review via Oracle"
-2. Run \`git diff\` and include the **actual diff output** in the Oracle prompt — not just file names
+2. Run \`git diff HEAD\` (uncommitted work, staged and unstaged) or \`git diff <base>...HEAD\` (a branch) and give Oracle the **actual diff**, never just file names or a summary:
+   - Small diff: paste it inline in the prompt.
+   - Large diff: save it to a file and pass the **absolute path**, telling Oracle to read it first. Oracle reads only the files you name.
+   - New untracked files are not in \`git diff\`: paste them or list their absolute paths too.
+   - If Oracle answers \`Not reviewed\` or says the diff is missing, resend it with the diff; never count that as a review.
 3. Make exactly **ONE** Oracle \`subagent\` call — never create multiple oracle calls per review
 4. **Collect Oracle's review before marking task complete** — do not skip this
 5. Address any Critical or High severity findings before delivering
