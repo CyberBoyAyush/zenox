@@ -75,17 +75,17 @@ export const REVIEW_CONTEXT = `<review-mode>
 REVIEW MODE — Code review and self-review active.
 
 **Required actions**:
-1. Run \`git diff\` (or \`git diff HEAD~1\`) to capture the actual changes
-2. Fire exactly ONE Oracle \`subagent\` call — include the full diff output in the prompt
+1. Run \`git diff HEAD\` (all uncommitted work, staged and unstaged) or \`git diff <base>...HEAD\` (a branch) to capture the actual changes
+2. Fire exactly ONE Oracle \`subagent\` call with the diff: paste it inline when small; when large, save it to a file and pass the absolute path (Oracle reads only the files you name). New untracked files are not in \`git diff\`: paste them or list their absolute paths too (Oracle reviews inline code and reads every named file)
 3. Do NOT create multiple oracle tasks (one per file, one per concern, etc.)
-4. Oracle reviews the diff directly — it will NOT read files or search the codebase
-5. Collect Oracle's review before marking the task complete
+4. Oracle does not search the codebase: anything it needs must be inline or a named file
+5. Collect Oracle's review before marking the task complete. A \`Not reviewed\` verdict means the diff did not reach it: resend with the diff
 6. Address any Critical or High severity findings before delivering
 
 **Review pattern**:
 \`\`\`
 // Step 1: Get the diff
-const diff = shell("git diff HEAD~1")
+const diff = shell("git diff HEAD")
 
 // Step 2: Fire ONE oracle task with the diff included
 subagent(
@@ -99,10 +99,10 @@ subagent(
 
 **Anti-patterns (DO NOT do these)**:
 - Creating separate oracle tasks per file or per concern area
-- Invoking oracle with just file names and no diff/code content
+- Invoking oracle with just file names or a summary and no diff (inline or as a diff file path)
 - Running multiple review passes or follow-up oracle calls
 
-**Verdict categories**: Ship it / Ship with minor fixes / Needs changes / Needs rethinking.
+**Verdict categories**: Ship it / Ship with minor fixes / Needs changes before shipping / Needs rethinking / Not reviewed (diff missing: resend it).
 </review-mode>`
 
 export const BLUEPRINT_CONTEXT = `<blueprint-mode>

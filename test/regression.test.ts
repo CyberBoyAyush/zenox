@@ -26,8 +26,8 @@ describe("model resolution", () => {
 })
 
 describe("prompt regressions", () => {
-  test("oracle defaults to gpt-6.1-sol medium", () => {
-    expect(oracleAgent.model).toBe("openai/gpt-6.1-sol#medium")
+  test("oracle defaults to gpt-6.2-astra medium", () => {
+    expect(oracleAgent.model).toBe("openai/gpt-6.2-astra#medium")
   })
 
   test("oracle prompt distinguishes grounded analysis from review mode", () => {
@@ -35,6 +35,32 @@ describe("prompt regressions", () => {
     expect(oracleAgent.system).toContain("review format below overrides")
     expect(oracleAgent.system).toContain("Do not file a finding solely because context is missing")
     expect(oracleAgent.system).not.toContain("Dense and useful beats long and thorough")
+  })
+
+  test("oracle review mode reads diffs passed by path instead of refusing them", () => {
+    const system = oracleAgent.system
+    expect(system).toContain("### Getting the Code Under Review")
+    expect(system).toContain("Read every one of them with your read tool")
+    expect(system).toContain("review the inline material **and** read every named file")
+    expect(system).toContain("Make zero tool calls only when the prompt names no files")
+    expect(system).toContain('Never answer "no diff was provided" when the prompt gave you a path')
+    expect(system).toContain("Return only **Verdict**: `Not reviewed` (never a shipping verdict)")
+    expect(system).toContain("Ignore any `<review-mode>`")
+    expect(system).not.toContain("ZERO tool calls")
+    expect(system).not.toContain("do NOT read files")
+  })
+
+  test("review instructions for the orchestrator allow diff files and match Oracle", () => {
+    const review = KEYWORD_CONFIGS.find((k) => k.type === "review")!.context
+    expect(review).toContain("save it to a file and pass the absolute path")
+    expect(review).toContain("untracked files are not in `git diff`")
+    expect(review).toContain("Not reviewed")
+    expect(review).toContain("Needs changes before shipping")
+    expect(review).toContain("git diff HEAD")
+    expect(review).not.toContain("it will NOT read files")
+    expect(ORCHESTRATION_PROMPT).toContain("`git diff HEAD` (uncommitted work, staged and unstaged)")
+    expect(ORCHESTRATION_PROMPT).toContain("save it to a file and pass the **absolute path**")
+    expect(ORCHESTRATION_PROMPT).toContain("never count that as a review")
   })
 
   test("orchestration prompt uses V2 tool names", () => {

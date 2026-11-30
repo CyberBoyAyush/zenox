@@ -323,10 +323,10 @@ describe("todo continuation: idle hook wiring", () => {
   test("a real user prompt resets the budget; Zenox notices do not", async () => {
     const z = await start({ todo_continuation: { max_continuations: 1 } }, base)
     await idle(z, "p")
-    z.runSessionHook("prompt", { sessionID: "p", prompt: { text: "<system-reminder>x</system-reminder>" } })
+    await z.runSessionHook("prompt", { sessionID: "p", prompt: { text: "<system-reminder>x</system-reminder>" } })
     await idle(z, "p")
     expect(z.continuations).toHaveLength(1)
-    z.runSessionHook("prompt", { sessionID: "p", prompt: { text: "keep going please" } })
+    await z.runSessionHook("prompt", { sessionID: "p", prompt: { text: "keep going please" } })
     await idle(z, "p")
     expect(z.continuations).toHaveLength(2)
     await z.cleanup()

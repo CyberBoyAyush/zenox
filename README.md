@@ -63,7 +63,7 @@ The package also exports a terminal plugin (`zenox/tui`) that OpenCode loads aut
 |-------|-------------|---------------|
 | **Explorer** | Codebase grep, file discovery, pattern matching | `claude-haiku-5-5` |
 | **Librarian** | Library research, docs lookup, GitHub examples | `claude-sonnet-5-5` |
-| **Oracle** | Architecture decisions, debugging strategy, code review | `gpt-6.1-sol` (variant medium) |
+| **Oracle** | Architecture decisions, debugging strategy, code review | `gpt-6.2-astra` (variant medium) |
 | **UI Planner** | Frontend design, CSS, animations, visual polish | `claude-opus-5-5` |
 | **Inspector** | Runs tests/build/lint, reports PASS/FAIL/PARTIAL/BLOCKED ground truth | `claude-sonnet-5-5` |
 
@@ -118,8 +118,8 @@ Every agent always runs on its **default model** (or the one you set in `zenox.j
 When you want a different model for **one task**, just ask:
 
 ```
-You: "Run oracle on openai/gpt-6.1-sol#high to review this diff"
-→ subagent(agent: "oracle", ..., model: "openai/gpt-6.1-sol#high")
+You: "Run oracle on openai/gpt-6.2-astra#high to review this diff"
+→ subagent(agent: "oracle", ..., model: "openai/gpt-6.2-astra#high")
 ```
 
 Only that call uses the model you named; the next call goes back to the default. Both the built-in `subagent` tool and Zenox's `background_task` take the optional `model` (`"provider/model"` or `"provider/model#variant"`). Zenox checks it against your model list first and explains what's wrong if the model or variant doesn't exist.
@@ -299,7 +299,7 @@ Config saves to `~/.config/opencode/zenox.json`:
 {
   "agents": {
     "explorer": { "model": "anthropic/claude-sonnet-5-5" },
-    "oracle": { "model": "openai/gpt-6.1-sol" },
+    "oracle": { "model": "openai/gpt-6.2-astra" },
     "inspector": { "model": "anthropic/claude-sonnet-5-5" }
   }
 }

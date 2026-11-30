@@ -223,10 +223,22 @@ export async function setupZenox(
       : new TodoContinuationTracker(todoConfig?.max_continuations ?? DEFAULT_MAX_CONTINUATIONS)
 
   const detectKeywords = createKeywordDetectorHook(toast)
-  await ctx.session.hook("prompt", (event) => {
+  // Keyword modes are orchestrator instructions; a child session (e.g. an Oracle
+  // review spawned by `subagent`) must not receive them as its own rules. If the
+  // lookup fails the session is treated as top-level (the previous behaviour).
+  const isChildSession = async (sessionID: string): Promise<boolean> => {
+    try {
+      const info = await ctx.session.get({ sessionID })
+      return Boolean(info.parentID)
+    } catch {
+      return false
+    }
+  }
+  await ctx.session.hook("prompt", async (event) => {
     // Zenox's own injected notices and delegated background prompts are not user input.
     if (event.prompt.text.startsWith(SYSTEM_REMINDER_PREFIX)) return
     if (backgroundManager.isBackgroundSession(event.sessionID)) return
+    if (await isChildSession(event.sessionID)) return
     // A real user prompt gives todo continuation a fresh budget.
     todoTracker?.reset(event.sessionID)
     detectKeywords(event)
