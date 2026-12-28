@@ -5,7 +5,7 @@
 <h1 align="center">ZENOX</h1>
 
 <p align="center">
-  <strong>Intelligent agent orchestration for OpenCode V2</strong>
+  <strong>OpenCode plugin · Retired December 28, 2026</strong>
 </p>
 
 <p align="center">
@@ -15,6 +15,30 @@
 </p>
 
 ---
+
+## Goodbye, Zenox
+
+With a very heavy heart, I’m retiring Zenox. After almost a year of building it and using it in my own work, this is a hard README to write.
+
+I built Zenox because I wanted my coding agent to know where to look, when to ask for a second opinion, and how to check its own work. Today’s models have gotten so much better at understanding what I’m asking for that I started wondering whether Zenox was still helping.
+
+So I ran two benchmarks across four models. What mattered to me was the quality of the work.
+
+- In **171 sessions** comparing prompts, the default prompts often reached the same conclusions as Zenox. Sometimes they did much better. In one code review, GPT twice caught a bug that would delay urgent deliveries by 30 seconds. With Zenox’s Oracle prompt, it stopped both times without opening the files that revealed the bug.
+- In **256 end-to-end runs**, I compared plain OpenCode, native specialists, a smaller Zenox prototype, and the full plugin. After correcting an overly strict test, all 248 completed submissions passed. Eight runs timed out. On these tasks, I couldn’t find a quality gain from automatic delegation.
+
+I still value a second opinion. These days, I’d start with the model’s default behavior and ask for an [independent review in OpenCode](https://opencode.ai/docs/agents/) when I need one.
+
+I’m keeping the **`zenox` name on npm** for a possible future project. If you still use the OpenCode plugin, pin your current version.
+
+Thank you to everyone who gave Zenox a place in their workflow. It’s been a joy working with you, Zenox.
+
+**Rest in peace, my friend.**
+
+— Ayush
+
+<details>
+<summary>Archived documentation for the Zenox OpenCode plugin</summary>
 
 > **Zenox 2.1 requires OpenCode 2.3 or newer** (`@opencode/cli` 2.x, including OpenChamber 2.x). Still on OpenCode V1? Pin `"zenox@1.8.1"` in your `plugin` array.
 
@@ -413,6 +437,8 @@ bun run check         # everything CI runs, including the e2e suite against the 
 ```
 
 CI runs on every push and pull request to `main` on [Instabox](https://instabox.sh/docs/ci) machines (`.github/workflows/ci.yml`). When a push to `main` changes the `version` in `package.json` and CI passes, `.github/workflows/release.yml` stages the release on npm with trusted publishing (no token). It goes live after a maintainer approves it with 2FA (`npm stage approve <stage-id>` or on npmjs.com), and a GitHub release `vX.Y.Z` is created.
+
+</details>
 
 ## Credits
 
